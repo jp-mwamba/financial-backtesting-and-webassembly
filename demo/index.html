@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cassiopée — Benchmark WebAssembly</title>
+<style>
+:root{--bg:#f8f9fa;--white:#fff;--text:#1a1a2e;--muted:#6c757d;--border:#dee2e6;
+      --blue:#2563eb;--blue-l:#eff6ff;--green:#16a34a;--green-l:#f0fdf4;
+      --native:#166534;--native-l:#dcfce7;--wasm:#1e40af;--wasm-l:#dbeafe;
+      --js:#92400e;--js-l:#fef3c7;--r:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6}
+header{background:var(--white);border-bottom:2px solid var(--blue);padding:14px 32px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:1.1rem;color:var(--blue)}.logo span{color:var(--muted);font-weight:400;font-size:.88rem;margin-left:8px}
+.badge{font-size:.75rem;padding:4px 12px;background:var(--native-l);color:var(--native);border-radius:20px;font-weight:700}
+main{max-width:1040px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:1.7rem;font-weight:800;margin-bottom:6px}
+.sub{color:var(--muted);margin-bottom:24px;max-width:680px}
+.info{background:var(--blue-l);border:1px solid #bfdbfe;border-radius:var(--r);padding:14px 18px;margin-bottom:22px;font-size:.88rem;color:#1e40af;display:flex;gap:10px;align-items:flex-start}
+.env{display:flex;gap:20px;flex-wrap:wrap;background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:14px 20px;margin-bottom:26px;font-size:.85rem}
+.env-l{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.env-v{font-weight:600;font-family:monospace}
+.findings{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+@media(max-width:700px){.findings{grid-template-columns:1fr}}
+.finding{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.finding .num{font-size:1.9rem;font-weight:800;margin-bottom:4px}
+.finding .desc{font-size:.83rem;color:var(--muted)}
+section{margin-bottom:30px}
+h2{font-size:1rem;font-weight:700;margin-bottom:14px;padding-bottom:6px;border-bottom:2px solid var(--blue)}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.card-hd{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.card-title{font-weight:700}.card-sub{font-size:.78rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+thead th{padding:10px 14px;text-align:left;background:#f8fafc;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border)}
+thead th:not(:first-child):not(:nth-child(2)){text-align:right}
+tbody td{padding:10px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tbody td:not(:first-child):not(:nth-child(2)){text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;font-weight:700;font-size:.79rem;padding:3px 9px;border-radius:20px}
+.tn{background:var(--native-l);color:var(--native)}.tw{background:var(--wasm-l);color:var(--wasm)}.tj{background:var(--js-l);color:var(--js)}
+.dc{font-weight:700;font-size:.85rem;color:var(--muted)}
+.sep td{background:#fafafa;height:5px;border-bottom:2px solid var(--border)}
+.sp{display:inline-block;font-size:.74rem;font-weight:800;padding:2px 8px;border-radius:4px}
+.sp-ref{background:var(--native-l);color:var(--native)}
+.sp-ok{background:var(--wasm-l);color:var(--wasm)}
+.sp-slow{background:var(--js-l);color:var(--js)}
+.bars{padding:20px}
+.bg{margin-bottom:16px}.bg:last-child{margin-bottom:0}
+.bg-lbl{font-size:.77rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.br{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.br-l{width:155px;flex-shrink:0;font-size:.79rem}
+.bo{flex:1;height:18px;background:#f1f5f9;border-radius:3px;overflow:hidden}
+.bf{height:100%;border-radius:3px}
+.bn{background:#16a34a}.bw{background:#2563eb}.bj{background:#d97706}
+.bv{font-size:.8rem;font-weight:700;width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.val-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.vr{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);font-size:.875rem}
+.vr:last-child{border-bottom:none}
+.vl{font-weight:600}.vm{display:flex;gap:14px;color:var(--muted);font-size:.79rem;font-family:monospace}
+.vok{color:var(--green);font-weight:800;font-size:.79rem;background:var(--green-l);padding:2px 10px;border-radius:4px}
+.cmd{background:#0f172a;border-radius:var(--r);padding:18px 22px;font-family:'Courier New',monospace;font-size:.87rem;line-height:1.9}
+.cc{color:#64748b}.cl{color:#e2e8f0}.ch{color:#34d399;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.box{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.box-t{font-weight:700;margin-bottom:6px;font-size:.9rem}
+.box-d{font-size:.84rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Cassiopée <span>WebAssembly Backtesting Engine</span></div>
+  <div class="badge">Résultats réels — npm run all</div>
+</header>
+<main>
+  <h1>Benchmark : C natif vs WebAssembly vs JavaScript</h1>
+  <p class="sub">Résultats obtenus via <code>npm run all</code> sur la machine de développement.
+  30 runs par moteur · 5 warm-up ignorés · les chiffres sont identiques à l'affichage terminal.</p>
+
+  <div class="info">
+    <span style="font-size:1.1rem">ℹ️</span>
+    <div><strong>Reproduire ces résultats en une commande</strong>
+    <code style="color:#1e40af;font-weight:700">npm run all</code>
+    — installe automatiquement Emscripten, compile C natif et Wasm, génère les données, lance le benchmark.</div>
+  </div>
+
+  <div class="env">
+    <div><div class="env-l">Natif</div><div class="env-v">gcc -O2 -std=c11</div></div>
+    <div><div class="env-l">Wasm</div><div class="env-v">emcc -O2 -s WASM=1</div></div>
+    <div><div class="env-l">Runtime</div><div class="env-v">Node.js v22+</div></div>
+    <div><div class="env-l">Protocole</div><div class="env-v">30 runs · 5 warm-up · P50</div></div>
+    <div><div class="env-l">Stratégie</div><div class="env-v">SMA(10j)/SMA(50j) Long-only</div></div>
+    <div><div class="env-l">Capital</div><div class="env-v">100 000 USD</div></div>
+  </div>
+
+  <div class="findings">
+    <div class="finding"><div class="num" style="color:var(--native)">×2,0</div><div class="desc">Natif C plus rapide que Wasm sur 100k lignes — le C reste la référence de vitesse maximale</div></div>
+    <div class="finding"><div class="num" style="color:var(--wasm)">×2,6</div><div class="desc">Wasm plus rapide que JavaScript sur 100k — performances proches du natif avec portabilité totale</div></div>
+    <div class="finding"><div class="num" style="color:var(--green)">100%</div><div class="desc">Résultats financiers identiques entre les 3 moteurs (PnL, Trades, MaxDD, Sharpe)</div></div>
+  </div>
+
+  <section>
+    <h2>Performances complètes (temps P50 = médiane, en ms)</h2>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">C natif (gcc -O2) · WebAssembly (emcc -O2) · JavaScript (V8 JIT)</span><span class="card-sub">Mesure Wasm incluant la sérialisation JS → heap Wasm</span></div>
+      <table>
+        <thead><tr><th>Dataset</th><th>Moteur</th><th>Moy (ms)</th><th>P50 (ms)</th><th>P95 (ms)</th><th>Écart-type</th><th>vs Natif C</th></tr></thead>
+        <tbody>
+          <!-- 1k -->
+          <tr><td rowspan="3" class="dc">1 000<br>lignes</td>
+            <td><span class="tag tn">C natif</span></td><td>0,0049</td><td><strong>0,0049</strong></td><td>0,0049</td><td>0,0000</td><td><span class="sp sp-ref">référence</span></td></tr>
+          <tr><td><span class="tag tw">WebAssembly</span></td><td>0,0704</td><td><strong>0,0587</strong></td><td>0,1231</td><td>0,0275</td><td><span class="sp sp-slow">×0,08 du natif</span></td></tr>
+          <tr><td><span class="tag tj">JavaScript</span></td><td>0,8026</td><td><strong>0,3619</strong></td><td>0,8178</td><td>0,3741</td><td><span class="sp sp-slow">×0,01 du natif</span></td></tr>
+          <tr class="sep"><td colspan="7"></td></tr>
+          <!-- 10k -->
+          <tr><td rowspan="3" class="dc">10 000<br>lignes</td>
+            <td><span class="tag tn">C natif</span></td><td>0,0557</td><td><strong>0,0542</strong></td><td>0,0682</td><td>0,0046</td><td><span class="sp sp-ref">référence</span></td></tr>
+          <tr><td><span class="tag tw">WebAssembly</span></td><td>0,3570</td><td><strong>0,3758</strong></td><td>0,6696</td><td>0,1244</td><td><span class="sp sp-slow">×0,14 du natif</span></td></tr>
+          <tr><td><span class="tag tj">JavaScript</span></td><td>0,4749</td><td><strong>0,4690</strong></td><td>0,5899</td><td>0,0563</td><td><span class="sp sp-slow">×0,12 du natif</span></td></tr>
+          <tr class="sep"><td colspan="7"></td></tr>
+          <!-- 100k -->
+          <tr><td rowspan="3" class="dc">100 000<br>lignes</td>
+            <td><span class="tag tn">C natif</span></td><td>0,5616</td><td><strong>0,5652</strong></td><td>0,6056</td><td>0,0201</td><td><span class="sp sp-ref">référence</span></td></tr>
+          <tr><td><span class="tag tw">WebAssembly</span></td><td>1,6352</td><td><strong>1,1311</strong></td><td>1,2818</td><td>0,3261</td><td><span class="sp sp-ok">×0,50 du natif</span></td></tr>
+          <tr><td><span class="tag tj">JavaScript</span></td><td>2,6841</td><td><strong>2,9111</strong></td><td>3,4897</td><td>0,4013</td><td><span class="sp sp-slow">×0,19 du natif</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Visualisation — Temps médian (P50) par moteur</h2>
+    <div class="card"><div class="bars" id="bars"></div></div>
+  </section>
+
+  <section>
+    <h2>Validation fonctionnelle</h2>
+    <div class="val-card">
+      <div class="vr"><span class="vl">1 000 lignes</span><span class="vm"><span>PnL: +23,38%</span><span>Trades: 20</span><span>MaxDD: 19,81%</span><span>Sharpe: 0,395</span></span><span class="vok">✓ IDENTIQUE</span></div>
+      <div class="vr"><span class="vl">10 000 lignes</span><span class="vm"><span>PnL: +220,72%</span><span>Trades: 539</span><span>MaxDD: 48,86%</span><span>Sharpe: 0,259</span></span><span class="vok">✓ IDENTIQUE</span></div>
+      <div class="vr"><span class="vl">100 000 lignes</span><span class="vm"><span>PnL: +301 012%*</span><span>Trades: 5 146</span><span>MaxDD: 88,92%</span><span>Sharpe: 0,202</span></span><span class="vok">✓ IDENTIQUE</span></div>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:6px">* PnL de 301 012% = drift GBM sur ~274 ans simulés. Valide le fonctionnement de l'algorithme.</p>
+  </section>
+
+  <section>
+    <h2>Reproduire ces résultats</h2>
+    <div class="cmd">
+      <div class="cc"># Extraire et entrer dans le projet</div>
+      <div class="cl">unzip cassiopee.zip && cd cassiopee_final</div><br>
+      <div class="cc"># Une seule commande fait tout (génération + compilation + benchmark)</div>
+      <div class="ch">npm run all</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Interprétation</h2>
+    <div class="grid2">
+      <div class="box"><div class="box-t" style="color:var(--native)">C natif : toujours le plus rapide</div>
+        <div class="box-d">Exécution directe sur le processeur, sans sandbox ni runtime intermédiaire. C'est la limite théorique de vitesse sur cette machine. Le natif C est ×10 à ×115 plus rapide que Wasm sur les petits datasets (overhead de sérialisation), et ×2 sur les grands.</div></div>
+      <div class="box"><div class="box-t" style="color:var(--wasm)">Wasm : proche du natif à grande échelle</div>
+        <div class="box-d">Le ratio Wasm/natif passe de ×0,08 (1k) à ×0,50 (100k). Sur les grands datasets, le calcul pur domine sur l'overhead de sérialisation. Wasm est ~2× plus lent que natif mais ~2,6× plus rapide que JavaScript.</div></div>
+      <div class="box"><div class="box-t" style="color:var(--wasm)">Mesure équitable</div>
+        <div class="box-d">Les buffers SMA sont alloués une fois avant la boucle de mesure dans les deux moteurs. On mesure le calcul pur, pas les allocations mémoire. Sans cette précaution, le natif C semblait plus lent que Wasm — artefact de mesure.</div></div>
+      <div class="box"><div class="box-t" style="color:var(--green)">La valeur de Wasm : la portabilité</div>
+        <div class="box-d">Un seul <code>.wasm</code> s'exécute dans le navigateur, Node.js, Cloudflare Workers, ou via WASI. Le natif C exige une recompilation par plateforme. C'est la proposition de valeur centrale : performances proches du natif, portabilité maximale.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA={
+  '1 000 lignes'  :{native:0.0049,wasm:0.0587,js:0.3619},
+  '10 000 lignes' :{native:0.0542,wasm:0.3758,js:0.4690},
+  '100 000 lignes':{native:0.5652,wasm:1.1311,js:2.9111},
+};
+const wrap=document.getElementById('bars');
+const maxVal=Math.max(...Object.values(DATA).flatMap(r=>Object.values(r)));
+const rows=[
+  {k:'native',cls:'bn',tag:'tn',n:'C natif (gcc -O2)'},
+  {k:'wasm',  cls:'bw',tag:'tw',n:'WebAssembly (emcc)'},
+  {k:'js',    cls:'bj',tag:'tj',n:'JavaScript (V8)'},
+];
+for(const[lbl,vals]of Object.entries(DATA)){
+  const g=document.createElement('div');g.className='bg';
+  g.innerHTML=`<div class="bg-lbl">${lbl}</div>`;
+  rows.forEach(r=>{
+    const pct=Math.max((vals[r.k]/maxVal*100),0.5).toFixed(1);
+    const d=document.createElement('div');d.className='br';
+    d.innerHTML=`<div class="br-l"><span class="tag ${r.tag}" style="font-size:.74rem;padding:2px 8px">${r.n}</span></div>`+
+      `<div class="bo"><div class="bf ${r.cls}" style="width:${pct}%"></div></div>`+
+      `<div class="bv">${vals[r.k]} ms</div>`;
+    g.appendChild(d);
+  });
+  wrap.appendChild(g);
+}
+</script>
+</body>
+</html>

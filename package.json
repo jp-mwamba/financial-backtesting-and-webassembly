@@ -1,0 +1,17 @@
+{
+  "name": "cassiopee-wasm-backtesting",
+  "version": "2.0.0",
+  "description": "Moteur de backtesting financier : Comparaison C natif vs WebAssembly",
+  "main": "benchmark/benchmark_full.js",
+  "scripts": {
+    "generate-data":  "node data/generate.js",
+    "compile-native": "cd native && make",
+    "compile-wasm":   "bash wasm/install_and_compile.sh",
+    "benchmark":      "node benchmark/benchmark_full.js",
+    "all":            "bash run_all.sh"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

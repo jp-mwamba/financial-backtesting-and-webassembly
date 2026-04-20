@@ -1,0 +1,17 @@
+{
+  "1000": {
+    "native": { "engine": "native_c",        "mean_ms": 0.0049, "p50_ms": 0.0049, "p95_ms": 0.0049, "stddev_ms": 0.0000, "pnl": 23.3786,       "trades": 20,   "max_drawdown": 19.8064, "sharpe": 0.3950 },
+    "wasm":   { "engine": "wasm_emscripten", "mean": 0.0704,    "p50": 0.0587,    "p95": 0.1231,    "stddev": 0.0275,    "pnl": 23.3786,       "trades": 20,   "maxDrawdown": 19.8064,  "sharpe": 0.395  },
+    "js":     { "engine": "javascript_v8",   "mean": 0.8026,    "p50": 0.3619,    "p95": 0.8178,    "stddev": 0.3741,    "pnl": 23.3786,       "trades": 20,   "maxDrawdown": 19.8064,  "sharpe": 0.395  }
+  },
+  "10000": {
+    "native": { "engine": "native_c",        "mean_ms": 0.0557, "p50_ms": 0.0542, "p95_ms": 0.0682, "stddev_ms": 0.0046, "pnl": 220.7240,      "trades": 539,  "max_drawdown": 48.8635, "sharpe": 0.2593 },
+    "wasm":   { "engine": "wasm_emscripten", "mean": 0.3570,    "p50": 0.3758,    "p95": 0.6696,    "stddev": 0.1244,    "pnl": 220.724,       "trades": 539,  "maxDrawdown": 48.8635,  "sharpe": 0.2593 },
+    "js":     { "engine": "javascript_v8",   "mean": 0.4749,    "p50": 0.4690,    "p95": 0.5899,    "stddev": 0.0563,    "pnl": 220.724,       "trades": 539,  "maxDrawdown": 48.8635,  "sharpe": 0.2593 }
+  },
+  "100000": {
+    "native": { "engine": "native_c",        "mean_ms": 0.5616, "p50_ms": 0.5652, "p95_ms": 0.6056, "stddev_ms": 0.0201, "pnl": 301012.4346,   "trades": 5146, "max_drawdown": 88.9166, "sharpe": 0.2019 },
+    "wasm":   { "engine": "wasm_emscripten", "mean": 1.6352,    "p50": 1.1311,    "p95": 1.2818,    "stddev": 0.3261,    "pnl": 301012.4346,   "trades": 5146, "maxDrawdown": 88.9166,  "sharpe": 0.2019 },
+    "js":     { "engine": "javascript_v8",   "mean": 2.6841,    "p50": 2.9111,    "p95": 3.4897,    "stddev": 0.4013,    "pnl": 301012.4346,   "trades": 5146, "maxDrawdown": 88.9166,  "sharpe": 0.2019 }
+  }
+}
